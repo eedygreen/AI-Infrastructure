@@ -13,3 +13,4 @@ venv
 .obsidian
 .ipynb_*
 Anaconda*
+logs/

@@ -9,7 +9,8 @@ import os, sys
 from pathlib import Path
 from datetime import datetime
 
-_wk_dir = Path.cwd().parent
+_project_dir = Path(__file__).resolve().parent.parent
+_log_dir = _project_dir / "logs"
 
 class ColoredFormatter(logging.Formatter):
     """Custom formater to add colors to log levels"""
@@ -51,8 +52,7 @@ class Logger:
     
     @classmethod
     def _setup_logger(cls):
-        if not os.path.exists('logs'):
-            os.makedirs('logs')
+        _log_dir.mkdir(parents=True, exist_ok=True)
 
         # create logger with module name
         cls._logger = logging.getLogger('__name__')
@@ -68,7 +68,7 @@ class Logger:
         
 
         # File format
-        log_file = f"logs/{_wk_dir}_{datetime.now().strftime('%Y%m%d')}.log"
+        log_file = _log_dir / f"{_project_dir.name}_{datetime.now().strftime('%Y%m%d')}.log"
 
         # File handler: Add Debug logs to file
         file_handler = logging.FileHandler(log_file)
