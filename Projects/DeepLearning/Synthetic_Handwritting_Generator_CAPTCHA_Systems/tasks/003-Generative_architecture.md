@@ -24,8 +24,6 @@ The architecture includes skip connections between the contracting (down) and ex
   - ConditionalUNet: The encoder-decoder UNet that predicts noise for a given noisy image, taking a noisy image, time-step, and class label as input and predicting the noise to be removed.
 
 
-4. Compares the retriever’s top-k results against a list of ground truth relevant documents
-
 ## Constraints
 - 
 
