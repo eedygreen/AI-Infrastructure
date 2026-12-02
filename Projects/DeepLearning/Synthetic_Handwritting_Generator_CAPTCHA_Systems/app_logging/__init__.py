@@ -1,4 +1,4 @@
-from logging.logs import logger
+from app_logging.logs import logger
 
 __all__ = ["logger"]
 
