@@ -1,7 +1,7 @@
 # Task: Generative Model Training
 
 ## Goal
-The goal is to train the cGAN and diffusion models.
+The goal is to complete the training functions of the cGAN and diffusion models.
 
 ## Context
 file: `training/train_cgan.py`, `training/train_diffusion.py`
@@ -28,10 +28,10 @@ file: `training/train_cgan.py`, `training/train_diffusion.py`
 - Ensure that the diffusion model correctly output a noise prediction tensor of the same shape as the input noisy images.
 
 ## Deliverables
-- [ ] **Generator** output uses a Tanh activation to produce 1x28x28 tensors in the [-1, 1] range.
-- [ ] **Discriminator** correctly classifies real and fake images.
-- [ ] **cGAN** model trains for the specified number of epochs with checkpoint saving.
-- [ ] **Diffusion** model correctly outputs noise prediction tensors of the same shape as input noisy images.
+- [x] **Generator** output uses a Tanh activation to produce 1x28x28 tensors in the [-1, 1] range.
+- [x] **Discriminator** correctly classifies real and fake images.
+- [x] **cGAN** model trains for the specified number of epochs with checkpoint saving.
+- [x] **Diffusion** model correctly outputs noise prediction tensors of the same shape as input noisy images.
 
 ## Report back
 - After completing the task, report back with the following:
