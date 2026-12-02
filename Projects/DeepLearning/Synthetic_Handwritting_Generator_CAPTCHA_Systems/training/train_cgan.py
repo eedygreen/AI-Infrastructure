@@ -5,6 +5,7 @@ Reusable training function for cGAN experiments.
 """
 
 import torch
+from utils.checkpoint import save_checkpoint
 
 
 def train_cgan(
@@ -53,11 +54,13 @@ def train_cgan(
 
         # Save checkpoint every 10 epochs
         if (epoch + 1) % 10 == 0:
-            torch.save(
-                generator.state_dict(), f"../pytorch-docker-env/checkpoints{epoch+1}.pt"
+            save_checkpoint(
+                generator, optimizer_G, epoch + 1, g_loss.item(), name="cgan_generator"
             )
-            torch.save(
-                discriminator.state_dict(),
-                f"../pytorch-docker-env/checkpoints{epoch+1}.pt",
+            save_checkpoint(
+                discriminator,
+                optimizer_D,
+                epoch + 1,
+                d_loss.item(),
+                name="cgan_discriminator",
             )
-            print(f"Saved checkpoints at epoch {epoch+1}")
