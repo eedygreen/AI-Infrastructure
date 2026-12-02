@@ -73,6 +73,6 @@ class ConditionalUNet(nn.Module):
 
         h = self.up3(torch.cat([F.interpolate(h_mid, scale_factor=2), h2], dim=1), t_emb, y)
         h = self.up2(torch.cat([F.interpolate(h, scale_factor=2), h1], dim=1), t_emb, y)
-        h = self.up1(torch.cat([F.interpolate(h, scale_factor=1), x], dim=1), t_emb, y)
+        h = self.up1(torch.cat([h, x], dim=1), t_emb, y)
 
         return self.output(h)
