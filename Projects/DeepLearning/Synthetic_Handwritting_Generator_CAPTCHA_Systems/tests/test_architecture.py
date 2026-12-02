@@ -72,3 +72,9 @@ def test_unet_backward_reaches_all_parameters():
     out = unet(torch.randn(B, 1, 28, 28), torch.randint(0, 200, (B,)), _labels())
     out.pow(2).mean().backward()
     assert all(p.grad is not None for p in unet.parameters())
+
+
+def test_unet_respects_custom_time_dim():
+    unet = ConditionalUNet(time_dim=64).eval()
+    x = torch.randn(B, 1, 28, 28)
+    assert unet(x, torch.randint(0, 200, (B,)), _labels()).shape == x.shape
