@@ -16,6 +16,23 @@ def linear_beta_schedule(timesteps):
     return torch.linspace(beta_start, beta_end, timesteps)
 
 
+def cosine_beta_schedule(timesteps, s=0.008):
+    """Cosine schedule (Nichol & Dhariwal, 2021): alpha_bar follows a squared cosine curve."""
+    steps = torch.arange(timesteps + 1, dtype=torch.float64)
+    f = torch.cos(((steps / timesteps) + s) / (1 + s) * torch.pi / 2) ** 2
+    alphas_cumprod = f / f[0]
+    betas = 1 - (alphas_cumprod[1:] / alphas_cumprod[:-1])
+    return betas.clamp(1e-4, 0.999).float()
+
+
+def get_beta_schedule(schedule, timesteps):
+    if schedule == "linear":
+        return linear_beta_schedule(timesteps)
+    if schedule == "cosine":
+        return cosine_beta_schedule(timesteps)
+    raise ValueError(f"Unknown schedule {schedule!r}; use 'linear' or 'cosine'")
+
+
 @torch.no_grad()
 def sample_images(
     model,
@@ -25,8 +42,9 @@ def sample_images(
     img_size=(1, 28, 28),
     timesteps=200,
     class_labels=None,
+    schedule="linear",
 ):
-    betas = linear_beta_schedule(timesteps).to(device)
+    betas = get_beta_schedule(schedule, timesteps).to(device)
     alphas = 1.0 - betas
     alphas_cumprod = torch.cumprod(alphas, 0)
 
@@ -53,10 +71,18 @@ def sample_images(
 
 
 def train_diffusion(
-    model, dataloader, device, num_classes, timesteps=200, epochs=20, lr=1e-4
+    model,
+    dataloader,
+    device,
+    num_classes,
+    timesteps=200,
+    epochs=20,
+    lr=1e-4,
+    schedule="linear",
+    name="diffusion_unet",
 ):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    betas = linear_beta_schedule(timesteps).to(device)
+    betas = get_beta_schedule(schedule, timesteps).to(device)
     alphas = 1.0 - betas
     alphas_cumprod = torch.cumprod(alphas, 0)
 
@@ -83,7 +109,7 @@ def train_diffusion(
 
         if (epoch + 1) % 5 == 0:
             save_checkpoint(
-                model, optimizer, epoch + 1, loss.item(), name="diffusion_unet"
+                model, optimizer, epoch + 1, loss.item(), name=name
             )
 
-    save_checkpoint(model, optimizer, name="diffusion_unet", epoch="final")
+    save_checkpoint(model, optimizer, name=name, epoch="final")
