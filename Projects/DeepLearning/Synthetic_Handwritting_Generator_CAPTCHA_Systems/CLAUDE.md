@@ -1,6 +1,8 @@
 # project: [Conditional Generative Models for Handwritten CAPTCHAs ]
 Read docs/mission.md and docs/roadmap.md before starting any task in the project to understand the project mission and success criteria.
 
+Read memory/MEMORY.md at the start of every session. It indexes the project memory files in `memory/`.
+
 ## Commands
 - `python -m pytest tests/`: run the test suite from the project root.
 
@@ -16,6 +18,7 @@ Read docs/mission.md and docs/roadmap.md before starting any task in the project
 ## Structure
 - `docs/mission.md`: contains the project mission and success criteria.
 - `docs/roadmap.md`: contains the project roadmap and implementation phases.
+- `memory/`: contains project memory files; `memory/MEMORY.md` is the index.
 - `data_utils/`: contains the dataloader script.
 - `model/`: contains the source code for the models.
 - `training/`: contains the training scripts for the models.
