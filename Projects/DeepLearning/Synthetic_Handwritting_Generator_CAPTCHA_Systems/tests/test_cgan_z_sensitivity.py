@@ -3,19 +3,19 @@
 import torch
 
 from analyze_cgan_z_sensitivity import analyze_generator, checkpoint_order
-from model.cgan import Generator
+from model.cgan import Generator, LegacyGenerator
 
 
 def test_untrained_generator_responds_to_z():
     torch.manual_seed(0)
-    r = analyze_generator(Generator(), n_per_class=20)
+    r = analyze_generator(LegacyGenerator(), n_per_class=20)
     assert r["z_effect"] > 0 and r["spread"] > 0
     assert r["layer1_z_over_label"] > 1  # at init the z columns dominate (about 3x)
 
 
 def test_generator_that_ignores_z_is_detected():
     torch.manual_seed(0)
-    gen = Generator()
+    gen = LegacyGenerator()
     with torch.no_grad():
         gen.model[0].weight[:, :100] = 0  # cut every z input of the first layer
     r = analyze_generator(gen, n_per_class=20)
@@ -33,10 +33,8 @@ def test_checkpoint_order_puts_final_last_and_sorts_numerically():
     ]
 
 
-def test_analysis_supports_the_diverse_generator():
-    from model.cgan import DiverseGenerator
-
+def test_analysis_supports_the_current_generator():
     torch.manual_seed(0)
-    r = analyze_generator(DiverseGenerator(), n_per_class=20)
+    r = analyze_generator(Generator(), n_per_class=20)
     assert r["z_effect"] > 0 and r["label_effect"] > 0
     assert r["layer1_z_over_label"] > 0

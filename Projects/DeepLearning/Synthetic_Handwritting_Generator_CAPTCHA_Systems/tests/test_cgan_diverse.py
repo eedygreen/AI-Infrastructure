@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 import training.train_cgan as tc
 from model.cgan import (
-    DiverseGenerator, Discriminator, Generator, MinibatchDiscriminator, within_class_std,
+    Discriminator, Generator, LegacyDiscriminator, LegacyGenerator, within_class_std,
 )
 
 
@@ -19,13 +19,13 @@ def _loader(n=8, batch_size=4):
 
 def test_legacy_classes_still_have_their_original_layout():
     # existing checkpoints (cgan_generator_*.pt) must keep loading into these names
-    keys = set(Generator().state_dict())
+    keys = set(LegacyGenerator().state_dict())
     assert "label_emb.weight" in keys and "model.0.weight" in keys
-    assert "label_emb.weight" in set(Discriminator().state_dict())
+    assert "label_emb.weight" in set(LegacyDiscriminator().state_dict())
 
 
 def test_diverse_generator_shape_range_and_label_conditioning():
-    g = DiverseGenerator().eval()
+    g = Generator().eval()
     z = torch.randn(4, 100)
     a, b = g(z, torch.tensor([0, 1, 2, 3])), g(z, torch.tensor([1, 2, 3, 4]))
     assert a.shape == (4, 1, 28, 28) and a.min() >= -1 and a.max() <= 1
@@ -33,14 +33,14 @@ def test_diverse_generator_shape_range_and_label_conditioning():
 
 
 def test_diverse_generator_responds_to_noise_at_every_label():
-    g = DiverseGenerator().eval()
+    g = Generator().eval()
     labels = torch.arange(10)
     a, b = g(torch.randn(10, 100), labels), g(torch.randn(10, 100), labels)
     assert (a - b).abs().flatten(1).mean(1).min() > 0
 
 
 def test_diverse_generator_keeps_noise_after_layer_one_is_zeroed():
-    g = DiverseGenerator().eval()
+    g = Generator().eval()
     with torch.no_grad():
         g.fc1[0].weight[:, :100] = 0  # cut z from the first layer only
     labels = torch.zeros(4, dtype=torch.long)
@@ -57,7 +57,7 @@ def test_within_class_std_is_zero_for_identical_class_members_and_positive_other
 
 
 def test_minibatch_discriminator_output_and_label_conditioning():
-    d = MinibatchDiscriminator().eval()
+    d = Discriminator().eval()
     img = torch.rand(4, 1, 28, 28) * 2 - 1
     out = d(img, torch.tensor([0, 1, 2, 3]))
     assert out.shape == (4, 1) and out.min() >= 0 and out.max() <= 1
@@ -66,7 +66,7 @@ def test_minibatch_discriminator_output_and_label_conditioning():
 
 def test_train_cgan_with_diversity_penalty_updates_both_networks(capsys, monkeypatch):
     monkeypatch.setattr(tc, "save_checkpoint", lambda *a, **kw: None)
-    g, d = DiverseGenerator(), MinibatchDiscriminator()
+    g, d = Generator(), Discriminator()
     before = [p.detach().clone() for p in g.parameters()]
     tc.train_cgan(
         g, d, _loader(),
@@ -82,7 +82,7 @@ def test_train_cgan_checkpoint_names_are_configurable(monkeypatch):
     monkeypatch.setattr(
         tc, "save_checkpoint", lambda model, opt, epoch, loss, name: saved.append((name, epoch))
     )
-    g, d = DiverseGenerator(), MinibatchDiscriminator()
+    g, d = Generator(), Discriminator()
     tc.train_cgan(
         g, d, _loader(4, 4),
         torch.optim.Adam(g.parameters()), torch.optim.Adam(d.parameters()),

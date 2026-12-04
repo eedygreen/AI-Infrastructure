@@ -13,10 +13,10 @@ generator checkpoint (and an untrained generator for reference) on:
   layer-1 z / label     std of the first layer's input contributed by z divided by that from the label
 
 Usage (from the project root):
-    python analyze_cgan_z_sensitivity.py                 # original cGAN checkpoints
-    python analyze_cgan_z_sensitivity.py --arch fixed    # DiverseGenerator checkpoints
-    python analyze_cgan_z_sensitivity.py --arch fixed --fid   # also compute FID (2,500 images)
-Writes results/cgan_z_sensitivity[_fixed].json and .png.
+    python analyze_cgan_z_sensitivity.py                 # current cGAN (cgan_generator_*.pt)
+    python analyze_cgan_z_sensitivity.py --arch legacy   # original collapsed cGAN (cgan_legacy_generator_*.pt)
+    python analyze_cgan_z_sensitivity.py --fid           # also compute FID (2,500 images)
+Writes results/cgan_z_sensitivity[_legacy].json and .png.
 """
 
 import glob
@@ -32,7 +32,7 @@ import torch
 
 import argparse
 
-from model.cgan import DiverseGenerator, Generator
+from model.cgan import Generator, LegacyGenerator
 
 CKPT_DIR = "../checkpoints"
 RESULTS = "results"
@@ -62,7 +62,7 @@ def analyze_generator(gen, n_per_class=N_PER_CLASS, seed=0):
     z_x5 = (gen(5 * z1, labels) - imgs).abs().mean()
 
     # first Linear: columns are [z (Z_DIM) | label vector]
-    if isinstance(gen, DiverseGenerator):
+    if isinstance(gen, Generator):
         w = gen.fc1[0].weight
         label_vec = torch.nn.functional.one_hot(labels, NUM_CLASSES).float()
     else:
@@ -92,8 +92,8 @@ def checkpoint_label(path):
     return re.search(r"epoch(\w+)\.pt$", path).group(1)
 
 
-def load_generator(path, arch="legacy"):
-    cls = DiverseGenerator if arch == "fixed" else Generator
+def load_generator(path, arch="current"):
+    cls = LegacyGenerator if arch == "legacy" else Generator
     gen = cls(z_dim=Z_DIM, num_classes=NUM_CLASSES)
     gen.load_state_dict(torch.load(path, map_location="cpu")["model_state"])
     return gen
@@ -125,16 +125,16 @@ def fid_of(gen, seed=0):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--arch", choices=["legacy", "fixed"], default="legacy")
+    parser.add_argument("--arch", choices=["current", "legacy"], default="current")
     parser.add_argument("--fid", action="store_true", help="also compute FID for the last checkpoint")
     args = parser.parse_args()
-    fixed = args.arch == "fixed"
-    prefix = "cgan_fixed_generator" if fixed else "cgan_generator"
-    suffix = "_fixed" if fixed else ""
+    legacy = args.arch == "legacy"
+    prefix = "cgan_legacy_generator" if legacy else "cgan_generator"
+    suffix = "_legacy" if legacy else ""
 
     paths = sorted(glob.glob(os.path.join(CKPT_DIR, f"{prefix}_epoch*.pt")), key=checkpoint_order)
     torch.manual_seed(0)
-    init_gen = (DiverseGenerator if fixed else Generator)(z_dim=Z_DIM, num_classes=NUM_CLASSES)
+    init_gen = (LegacyGenerator if legacy else Generator)(z_dim=Z_DIM, num_classes=NUM_CLASSES)
     results = {"untrained (init)": analyze_generator(init_gen)}
     for p in paths:
         results[f"epoch {checkpoint_label(p)}"] = analyze_generator(load_generator(p, args.arch))

@@ -9,7 +9,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 
-class Generator(nn.Module):
+class LegacyGenerator(nn.Module):
     def __init__(
         self,
         z_dim=100, 
@@ -40,7 +40,7 @@ class Generator(nn.Module):
         return img.view(img.size(0), *self.img_shape)
 
 
-class Discriminator(nn.Module):
+class LegacyDiscriminator(nn.Module):
     def __init__(self, num_classes=10, img_shape=(1, 28, 28)):
         super().__init__()
         self.label_emb = nn.Embedding(num_classes, num_classes)
@@ -61,17 +61,18 @@ class Discriminator(nn.Module):
 
 
 # ---------------------------------------------------------------------------
-# Collapse-resistant variants. The original Generator/Discriminator above are
-# unchanged so that existing checkpoints and notebooks keep working.
+# Generator / Discriminator: the collapse-resistant cGAN. These are the classes the
+# notebooks and checkpoints (cgan_generator_*.pt) use. The original architecture is kept
+# above as LegacyGenerator / LegacyDiscriminator (checkpoints cgan_legacy_*_epoch*.pt).
 #
 # The original Generator learned to shrink its noise weights and grow its label
-# embedding until the noise was ignored (one image per digit). The variants below:
+# embedding until the noise was ignored (one image per digit). The classes below:
 #   * use a fixed one-hot label, so the label signal cannot grow through a learnable embedding
 #   * re-inject the noise at every hidden layer, so it cannot be dropped in layer 1
 #   * give the discriminator a within-class diversity statistic, so repeated images are detectable
 # ---------------------------------------------------------------------------
 
-class DiverseGenerator(nn.Module):
+class Generator(nn.Module):
     def __init__(self, z_dim=100, num_classes=10, img_shape=(1, 28, 28)):
         super().__init__()
         self.z_dim = z_dim
@@ -103,7 +104,7 @@ def within_class_std(features, labels, num_classes):
     return torch.sqrt(residual.pow(2).mean() + 1e-8)
 
 
-class MinibatchDiscriminator(nn.Module):
+class Discriminator(nn.Module):
     def __init__(self, num_classes=10, img_shape=(1, 28, 28)):
         super().__init__()
         self.num_classes = num_classes
