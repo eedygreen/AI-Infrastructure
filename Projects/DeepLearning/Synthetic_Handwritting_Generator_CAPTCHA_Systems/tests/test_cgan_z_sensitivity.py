@@ -31,3 +31,12 @@ def test_checkpoint_order_puts_final_last_and_sorts_numerically():
     assert sorted(paths, key=checkpoint_order) == [
         "a_epoch10.pt", "a_epoch50.pt", "a_epoch100.pt", "a_epochfinal.pt",
     ]
+
+
+def test_analysis_supports_the_diverse_generator():
+    from model.cgan import DiverseGenerator
+
+    torch.manual_seed(0)
+    r = analyze_generator(DiverseGenerator(), n_per_class=20)
+    assert r["z_effect"] > 0 and r["label_effect"] > 0
+    assert r["layer1_z_over_label"] > 0
