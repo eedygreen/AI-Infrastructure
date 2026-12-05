@@ -14,3 +14,5 @@ venv
 .ipynb_*
 Anaconda*
 logs/
+
+.pynb_checkpoints
