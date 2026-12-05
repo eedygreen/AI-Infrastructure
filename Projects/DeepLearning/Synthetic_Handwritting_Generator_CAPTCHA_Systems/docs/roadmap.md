@@ -10,5 +10,3 @@
 
 - The completed model architecture for the cGAN and diffusion models.
 - The trained cGAN and diffusion models.
-- Embedding visualizations
-- Written explanation of RAG integration

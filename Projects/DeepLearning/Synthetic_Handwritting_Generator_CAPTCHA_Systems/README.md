@@ -17,6 +17,13 @@ to prevent automated login attempts (see `docs/mission.md`).
 
 ## Results
 
+These are the **current results** for the models trained so far. They will change when a model is
+retrained, because training is random and each number comes from a single run. The source of every
+number is `03_evaluation.ipynb` (FID, variety and classifier accuracy) and the files in `results/`
+(noise schedule, sampling steps and cGAN noise analysis). Re-run those notebook cells, or the
+`cli.analyze_cgan_z_sensitivity` and `cli.evaluate_diffusion_variants` tools, after retraining and
+update the numbers below.
+
 Both models are scored on 2,500 images (250 per digit) against real MNIST digits.
 
 | Model | FID (lower is better) | Classifier accuracy on real MNIST |
@@ -43,11 +50,11 @@ You need Python 3.9 or newer. The code runs on a CPU, which is slow for training
 (CUDA) if one is available.
 
 ```bash
-pip install torch torchvision torchmetrics torch-fidelity matplotlib numpy scipy tqdm pillow
-pip install jupyter pytest        # for the notebooks and the tests
+pip install -r requirements.txt
 ```
 
-`requirements.txt` currently lists only some of these packages. The scripts download MNIST
+`requirements.txt` lists everything the notebooks, the `cli/` tools and the tests need, pinned to
+the versions this project was developed with. The scripts download MNIST
 automatically to `../data`, and they save and load model checkpoints in `../checkpoints`, both
 next to this project folder. Checkpoints (`*.pt`) are not stored in git, so train the models first
 or place your own checkpoints there.
