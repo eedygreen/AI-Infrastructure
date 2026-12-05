@@ -1,0 +1,18 @@
+# Core: models, training and data
+torch==2.8.0
+torchvision==0.23.0
+numpy==2.2.6
+pillow==12.0.0
+tqdm==4.67.1
+
+# Evaluation: FID and the notebook analysis
+torchmetrics==1.9.0
+torch-fidelity==0.4.0
+lightning-utilities==0.15.3
+scipy==1.16.3
+matplotlib==3.10.6
+
+# Notebooks and tests
+jupyterlab==4.6.6
+ipykernel==7.2.0
+pytest==8.4.2
