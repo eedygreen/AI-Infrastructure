@@ -1,12 +1,18 @@
 """
-generate_captcha.py
--------------------
-Builds a multi-digit CAPTCHA image from a digit string using the conditional
-diffusion model (the best-performing model in 03_evaluation.ipynb).
+Draw a CAPTCHA image of a 4-digit code, written in handwritten digits.
 
-Usage (from the project root):
-    python generate_captcha.py 4827
-    python generate_captcha.py 4827 --out captcha.png --seed 1
+Give it a code such as 4827. The tool generates one handwritten image per digit with the
+conditional diffusion model, places the four images side by side, and saves the result as a PNG.
+Every run draws new handwriting; use --seed to repeat a result.
+
+It needs a trained diffusion checkpoint (default ../checkpoints/diffusion_unet_epochfinal.pt, the
+model trained with the linear noise schedule). Generating one image takes 200 denoising steps,
+so expect a few seconds to a minute on a CPU.
+
+Run it from the project root:
+
+    python -m cli.generate_captcha 4827
+    python -m cli.generate_captcha 4827 --out my_captcha.png --seed 1 --scale 6
 """
 
 import argparse
@@ -56,14 +62,25 @@ def build_captcha(model, device, digits, gap=4, timesteps=200):
     return np.concatenate(parts, axis=1)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Generate a multi-digit CAPTCHA image.")
-    parser.add_argument("digits", help=f"{NUM_DIGITS}-digit string, e.g. 4827")
-    parser.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT)
-    parser.add_argument("--out", default="captcha.png")
-    parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--scale", type=int, default=4, help="integer upscaling of the saved image")
-    args = parser.parse_args()
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="python -m cli.generate_captcha",
+        description="Generate a handwritten CAPTCHA image for a 4-digit code and save it as a PNG.",
+    )
+    parser.add_argument("digits", help=f"the code to draw: exactly {NUM_DIGITS} digits, for example 4827")
+    parser.add_argument(
+        "--checkpoint", default=DEFAULT_CHECKPOINT,
+        help=f"trained diffusion model to use (default: {DEFAULT_CHECKPOINT})",
+    )
+    parser.add_argument("--out", default="captcha.png", help="where to save the image (default: captcha.png)")
+    parser.add_argument("--seed", type=int, default=None, help="random seed; the same seed gives the same image")
+    parser.add_argument("--scale", type=int, default=4, help="enlarge the saved image by this whole-number factor (default: 4)")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
 
     try:
         digits = parse_digits(args.digits)

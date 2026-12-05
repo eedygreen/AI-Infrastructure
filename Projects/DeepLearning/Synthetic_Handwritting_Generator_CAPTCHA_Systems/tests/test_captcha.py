@@ -1,9 +1,9 @@
-"""Checks for generate_captcha.py (multi-digit CAPTCHA composition)."""
+"""Checks for cli/generate_captcha.py (multi-digit CAPTCHA composition)."""
 
 import pytest
 import torch
 
-from generate_captcha import build_captcha, parse_digits
+from cli.generate_captcha import build_captcha, parse_digits
 from model.diffusion import ConditionalUNet
 
 

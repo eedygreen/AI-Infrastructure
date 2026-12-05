@@ -1,24 +1,33 @@
 """
-analyze_cgan_z_sensitivity.py
------------------------------
-Does the cGAN generator's output depend on its noise vector z? Compares every saved
-generator checkpoint (and an untrained generator for reference) on:
+Check whether the cGAN's output depends on its random noise.
 
-  within-class spread   mean per-pixel std over 250 samples of one digit, averaged over digits
-                        (real MNIST: about 0.30; 0 = every sample identical)
-  z effect              mean |G(z1, y) - G(z2, y)|: change in the image when only z changes
-  label effect          mean |G(z, y1) - G(z, y2)|: change in the image when only the label changes
-  z / label             z effect divided by label effect (near 0 = z is ignored)
-  z x5 change           mean |G(5z, y) - G(z, y)|: change when z is made 5x larger
-  layer-1 z / label     std of the first layer's input contributed by z divided by that from the label
+A healthy conditional GAN draws a different image of the same digit every time it gets new noise.
+A collapsed one ignores the noise and draws the same image per digit. This tool compares an
+untrained generator with every saved checkpoint (cgan_generator_epoch*.pt in ../checkpoints) so you
+can see whether the noise still matters, and from which epoch it stops mattering.
 
-Usage (from the project root):
-    python analyze_cgan_z_sensitivity.py                 # current cGAN (cgan_generator_*.pt)
-    python analyze_cgan_z_sensitivity.py --arch legacy   # original collapsed cGAN (cgan_legacy_generator_*.pt)
-    python analyze_cgan_z_sensitivity.py --fid           # also compute FID (2,500 images)
-Writes results/cgan_z_sensitivity[_legacy].json and .png.
+For each checkpoint it reports:
+
+  spread               how much the 250 images of one digit differ from each other, averaged over
+                       digits. Real MNIST scores about 0.30; 0 means every image is identical.
+  z_effect             average pixel change when only the noise changes.
+  label_effect         average pixel change when only the digit label changes.
+  z_over_label         z_effect / label_effect. Near 1: the noise matters about as much as the
+                       label. Near 0: the noise is ignored.
+  z_x5_change          pixel change when the noise is made 5x larger (0 means it is ignored).
+  layer1_z_over_label  how strong the noise is compared with the label at the first layer.
+
+Output: a table in the terminal, plus results/cgan_z_sensitivity.json and .png
+(add "_legacy" to the file names with --arch legacy). Nothing is trained.
+
+Run it from the project root:
+
+    python -m cli.analyze_cgan_z_sensitivity                # the current cGAN
+    python -m cli.analyze_cgan_z_sensitivity --arch legacy  # the earlier collapsed cGAN
+    python -m cli.analyze_cgan_z_sensitivity --fid          # also compute FID of the last checkpoint
 """
 
+import argparse
 import glob
 import json
 import os
@@ -29,8 +38,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
-
-import argparse
 
 from model.cgan import Generator, LegacyGenerator
 
@@ -81,6 +88,19 @@ def analyze_generator(gen, n_per_class=N_PER_CLASS, seed=0):
     }
 
 
+CHECKPOINT_NAME = re.compile(r"epoch(\d+|final)\.pt$")
+
+
+def list_checkpoints(directory, prefix):
+    """Checkpoints named <prefix>_epoch<N>.pt or <prefix>_epochfinal.pt, in training order.
+
+    Other files that merely start with the same prefix (for example a manual backup such as
+    ..._epochfinal_before_retraining.pt) are ignored.
+    """
+    paths = glob.glob(os.path.join(directory, f"{prefix}_epoch*.pt"))
+    return sorted((p for p in paths if CHECKPOINT_NAME.search(p)), key=checkpoint_order)
+
+
 def checkpoint_order(path):
     """Sort key: epoch number, with the 'final' checkpoint last."""
     m = re.search(r"epoch(\w+)\.pt$", path)
@@ -123,16 +143,35 @@ def fid_of(gen, seed=0):
     return FidScorer(real_subset(), "cpu").score(fake)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--arch", choices=["current", "legacy"], default="current")
-    parser.add_argument("--fid", action="store_true", help="also compute FID for the last checkpoint")
-    args = parser.parse_args()
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="python -m cli.analyze_cgan_z_sensitivity",
+        description="Check whether the cGAN's output changes when its random noise changes, "
+        "for every saved checkpoint. Nothing is trained.",
+    )
+    parser.add_argument(
+        "--arch", choices=["current", "legacy"], default="current",
+        help="which cGAN to analyse: 'current' reads cgan_generator_*.pt, 'legacy' reads "
+        "cgan_legacy_generator_*.pt (default: current)",
+    )
+    parser.add_argument(
+        "--fid", action="store_true",
+        help="also compute FID for the last checkpoint (2,500 images; takes several minutes on a CPU)",
+    )
+    parser.add_argument("--checkpoint-dir", default=CKPT_DIR, help=f"folder with the checkpoints (default: {CKPT_DIR})")
+    parser.add_argument("--results-dir", default=RESULTS, help=f"folder for the JSON and PNG output (default: {RESULTS})")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
     legacy = args.arch == "legacy"
     prefix = "cgan_legacy_generator" if legacy else "cgan_generator"
     suffix = "_legacy" if legacy else ""
 
-    paths = sorted(glob.glob(os.path.join(CKPT_DIR, f"{prefix}_epoch*.pt")), key=checkpoint_order)
+    paths = list_checkpoints(args.checkpoint_dir, prefix)
+    if not paths:
+        raise SystemExit(f"No {prefix}_epoch*.pt checkpoints found in {args.checkpoint_dir}")
     torch.manual_seed(0)
     init_gen = (LegacyGenerator if legacy else Generator)(z_dim=Z_DIM, num_classes=NUM_CLASSES)
     results = {"untrained (init)": analyze_generator(init_gen)}
@@ -150,8 +189,8 @@ def main():
     for name, r in results.items():
         print(f"{name:<18}" + "".join(f"{r[c]:>20.4f}" for c in cols))
 
-    os.makedirs(RESULTS, exist_ok=True)
-    with open(os.path.join(RESULTS, f"cgan_z_sensitivity{suffix}.json"), "w") as f:
+    os.makedirs(args.results_dir, exist_ok=True)
+    with open(os.path.join(args.results_dir, f"cgan_z_sensitivity{suffix}.json"), "w") as f:
         json.dump({"real_spread": reference, "checkpoints": results}, f, indent=2)
 
     names = list(results)
@@ -167,8 +206,8 @@ def main():
         ax.grid(alpha=0.3)
     axes[0].axhline(reference, color="gray", linestyle="--")
     fig.tight_layout()
-    fig.savefig(os.path.join(RESULTS, f"cgan_z_sensitivity{suffix}.png"), dpi=150)
-    print(f"\nSaved {RESULTS}/cgan_z_sensitivity{suffix}.json and .png")
+    fig.savefig(os.path.join(args.results_dir, f"cgan_z_sensitivity{suffix}.png"), dpi=150)
+    print(f"\nSaved {args.results_dir}/cgan_z_sensitivity{suffix}.json and .png")
 
 
 if __name__ == "__main__":

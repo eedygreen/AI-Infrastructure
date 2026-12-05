@@ -1,8 +1,8 @@
-"""Checks for analyze_cgan_z_sensitivity.py."""
+"""Checks for cli/analyze_cgan_z_sensitivity.py."""
 
 import torch
 
-from analyze_cgan_z_sensitivity import analyze_generator, checkpoint_order
+from cli.analyze_cgan_z_sensitivity import analyze_generator, checkpoint_order
 from model.cgan import Generator, LegacyGenerator
 
 
@@ -38,3 +38,12 @@ def test_analysis_supports_the_current_generator():
     r = analyze_generator(Generator(), n_per_class=20)
     assert r["z_effect"] > 0 and r["label_effect"] > 0
     assert r["layer1_z_over_label"] > 0
+
+
+def test_checkpoint_listing_ignores_manual_backups(tmp_path):
+    from cli.analyze_cgan_z_sensitivity import list_checkpoints
+
+    for name in ["g_epoch10.pt", "g_epoch5.pt", "g_epochfinal.pt", "g_epochfinal_before_retraining.pt"]:
+        (tmp_path / name).touch()
+    found = [p.split("/")[-1] for p in list_checkpoints(str(tmp_path), "g")]
+    assert found == ["g_epoch5.pt", "g_epoch10.pt", "g_epochfinal.pt"]
