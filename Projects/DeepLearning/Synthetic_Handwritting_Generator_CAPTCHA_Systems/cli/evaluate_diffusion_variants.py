@@ -1,20 +1,27 @@
 """
-evaluate_diffusion_variants.py
-------------------------------
-FID experiments for the conditional diffusion model, using the same protocol as
-03_evaluation.ipynb: 2,500 class-balanced generated images (250 per digit) against the
-first 250 real MNIST test images of every digit, Inception FID from torchmetrics.
+Measure how the diffusion model's FID changes with its noise schedule and its number of sampling steps.
 
-Two experiments (run from the project root):
+FID (Frechet Inception Distance) scores how close generated digits are to real MNIST; lower is
+better. Each experiment generates 2,500 digits (250 per digit class) and compares them with the
+first 250 real MNIST test images of every digit, the same protocol as 03_evaluation.ipynb.
 
-    python evaluate_diffusion_variants.py schedule
-        FID of linear vs cosine noise schedule at an equal number of training epochs
-        (and the fully trained linear model for context).
+Two experiments:
 
-    python evaluate_diffusion_variants.py steps
-        FID as a function of the number of reverse sampling steps, plotted.
+  schedule   Linear vs cosine noise schedule, scored at the same number of training epochs
+             (default 10), plus the fully trained linear model for reference. Needs the
+             diffusion_unet_epoch<N>.pt and diffusion_unet_cosine_epoch<N>.pt checkpoints.
+             Writes results/schedule_fid.json.
 
-Results are written to results/ as JSON (and a PNG for `steps`).
+  steps      FID for 10, 25, 50, 100 and 200 reverse sampling steps with the trained linear
+             model. Shows how many steps are needed before the quality stops improving.
+             Writes results/fid_vs_steps.json and results/fid_vs_steps.png.
+
+Nothing is trained, but sampling is slow on a CPU (each experiment takes tens of minutes). Run it
+from the project root:
+
+    python -m cli.evaluate_diffusion_variants schedule
+    python -m cli.evaluate_diffusion_variants steps
+    python -m cli.evaluate_diffusion_variants schedule --epochs 5
 """
 
 import argparse
@@ -143,11 +150,27 @@ def run_steps(device, scorer, args):
     print(f"Saved {path}")
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("experiment", choices=["schedule", "steps"])
-    parser.add_argument("--epochs", type=int, default=10, help="epoch of the linear/cosine pair to compare")
-    args = parser.parse_args()
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="python -m cli.evaluate_diffusion_variants",
+        description="Compute FID for the diffusion model across noise schedules or sampling step "
+        "counts. Writes JSON (and a PNG for 'steps') to results/. Nothing is trained.",
+    )
+    parser.add_argument(
+        "experiment", choices=["schedule", "steps"],
+        help="'schedule' compares the linear and cosine schedules; 'steps' plots FID against the "
+        "number of sampling steps",
+    )
+    parser.add_argument(
+        "--epochs", type=int, default=10,
+        help="for 'schedule': the training epoch of the linear and cosine checkpoints to compare "
+        "(default: 10)",
+    )
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     scorer = FidScorer(real_subset(), device)

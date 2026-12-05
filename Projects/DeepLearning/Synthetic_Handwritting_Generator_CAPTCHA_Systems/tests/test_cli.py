@@ -9,6 +9,7 @@ TOOLS = [
     "cli.run_cosine_training",
     "cli.analyze_cgan_z_sensitivity",
     "cli.generate_captcha",
+    "cli.evaluate_diffusion_variants",
 ]
 
 

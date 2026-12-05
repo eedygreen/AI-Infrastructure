@@ -29,4 +29,4 @@ Read memory/MEMORY.md at the start of every session. It indexes the project memo
 - `tasks/`: contains the implementation tasks for the project.
 - `app_logging/`: logging utilities - A singleton logger.
 - `utils/`: contains utility functions for the project.
-- `cli/`: command-line tools for use without the notebooks (cGAN training, cosine diffusion training, cGAN noise analysis, CAPTCHA generation). Run from the project root with `python -m cli.<tool> --help`.
+- `cli/`: command-line tools for use without the notebooks (cGAN training, cosine diffusion training, cGAN noise analysis, CAPTCHA generation, diffusion FID experiments). Run from the project root with `python -m cli.<tool> --help`.

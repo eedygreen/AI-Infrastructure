@@ -134,7 +134,7 @@ def real_spread():
 
 def fid_of(gen, seed=0):
     """FID of 2,500 generated images (250 per digit) against real MNIST, as in 03_evaluation.ipynb."""
-    from evaluate_diffusion_variants import FidScorer, real_subset
+    from cli.evaluate_diffusion_variants import FidScorer, real_subset
 
     torch.manual_seed(seed)
     labels = _labels()
