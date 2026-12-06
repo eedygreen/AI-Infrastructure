@@ -44,3 +44,18 @@ def test_captcha_rejects_a_bad_code():
     with pytest.raises(SystemExit) as exit_info:
         main(["12a4"])
     assert exit_info.value.code == 2
+
+
+def test_captcha_entry_point_dispatches_and_lists_tools(capsys):
+    from cli import captcha
+
+    with pytest.raises(SystemExit) as e:
+        captcha.main(["--help"])
+    assert e.value.code == 0
+    assert "generate" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as e:
+        captcha.main(["generate", "--help"])
+    assert e.value.code == 0
+    with pytest.raises(SystemExit) as e:
+        captcha.main(["nonsense"])
+    assert e.value.code == 2

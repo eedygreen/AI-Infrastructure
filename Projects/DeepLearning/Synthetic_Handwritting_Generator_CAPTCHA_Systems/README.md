@@ -46,7 +46,7 @@ Both models are scored on 2,500 images (250 per digit) against real MNIST digits
 
 ## Setup
 
-You need Python 3.9 or newer. The code runs on a CPU, which is slow for training, and uses a GPU
+You need Python 3.10 or newer. The code runs on a CPU, which is slow for training, and uses a GPU
 (CUDA) if one is available.
 
 ```bash
@@ -83,8 +83,22 @@ example after retraining the diffusion model.
 
 ## Using the command line
 
-The `cli/` tools do the same jobs without a notebook. Run them as modules, and add `--help` to see
-all options.
+The `cli/` tools do the same jobs without a notebook. Install the project once and use the
+`captcha` command, or run the tools as modules from the project root. Add `--help` to see all
+options.
+
+```bash
+pip install -e .        # adds the `captcha` command
+captcha generate 4827   # same as: python -m cli.generate_captcha 4827
+```
+
+| `captcha` command | Module it runs |
+|---|---|
+| `captcha train-cgan` | `python -m cli.cgan_training_cli` |
+| `captcha train-diffusion` | `python -m cli.run_cosine_training` |
+| `captcha analyze-cgan` | `python -m cli.analyze_cgan_z_sensitivity` |
+| `captcha evaluate-diffusion` | `python -m cli.evaluate_diffusion_variants` |
+| `captcha generate` | `python -m cli.generate_captcha` |
 
 | Command | What it does |
 |---|---|
@@ -113,7 +127,7 @@ Synthetic_Handwritting_Generator_CAPTCHA_Systems/
 |-- 01_cGAN_training.ipynb          train the cGAN
 |-- 02_diffusion_training.ipynb     train the diffusion model
 |-- 03_evaluation.ipynb             FID, variety checks, classifier test
-|-- cli/                            command-line tools (see above)
+|-- cli/                            command-line tools and the `captcha` command (see above)
 |-- model/
 |   |-- cgan.py                     Generator and Discriminator (plus the earlier Legacy versions)
 |   `-- diffusion.py                ConditionalUNet and its building blocks

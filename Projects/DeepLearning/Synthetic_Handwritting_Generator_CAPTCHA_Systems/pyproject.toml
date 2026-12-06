@@ -24,6 +24,9 @@ dev = ["pytest>=8.0", "jupyterlab>=4.0", "ipykernel>=6.29"]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
+[project.scripts]
+captcha = "cli.captcha:main"
+
 [tool.setuptools]
 packages = ["model", "training", "utils", "data_utils", "app_logging", "cli"]
 

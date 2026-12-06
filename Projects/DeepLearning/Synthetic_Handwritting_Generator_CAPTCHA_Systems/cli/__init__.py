@@ -1,7 +1,8 @@
 """
 Command-line tools for the CAPTCHA project, for use without the notebooks.
 
-Run them from the project root with `python -m cli.<tool> --help`:
+Run them from the project root with `python -m cli.<tool> --help`, or after `pip install -e .`
+with the shorter `captcha <name> --help` (see cli.captcha for the names):
 
     cli.cgan_training_cli             train the cGAN
     cli.run_cosine_training           train the diffusion model with the cosine noise schedule
