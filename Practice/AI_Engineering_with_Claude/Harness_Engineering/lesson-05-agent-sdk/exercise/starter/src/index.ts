@@ -22,6 +22,9 @@ async function testSaasContract() {
   const outputFilename = `standardized-${contract.id}.md`;
   const result = await standardizeContract(contract.path, outputFilename);
 
+  console.log(`✅ Input: ${result.inputPath}`);
+  console.log(`✅ Output: ${result.outputPath}`);
+
   return result;
 }
 
@@ -37,6 +40,10 @@ async function testEmailProposal() {
 
   const outputFilename = `standardized-${contract.id}.md`;
   const result = await standardizeContract(contract.path, outputFilename);
+
+  console.log(`✅ Input: ${result.inputPath}`);
+  console.log(`✅ Output: ${result.outputPath}`);
+
   return result;
 }
 
