@@ -92,7 +92,6 @@ export async function standardizeContract(
   try {
     const outputPath = path.join(STANDARDIZED_FOLDER, outputFilename);
 
-    // TODO: Implement the function
     const result = query({
       prompt: contractStandardizerPrompt(inputPath, outputPath),
       options: {
@@ -115,7 +114,7 @@ export async function standardizeContract(
     return {
       inputPath,
       outputPath,
-      raw: rawResult, // TODO: Return raw result
+      raw: rawResult,
     };
   } catch (error) {
     if (error instanceof Error) {
