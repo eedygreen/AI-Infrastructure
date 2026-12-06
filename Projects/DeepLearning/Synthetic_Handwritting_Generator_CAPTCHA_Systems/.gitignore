@@ -1,0 +1,17 @@
+__pycache__
+.pytest_cache
+.env
+.venv
+venv
+
+*.pt
+*.pth
+*.safetensors
+*.tar.gz
+*.zip
+
+.obsidian
+.ipynb_*
+Anaconda*
+logs/
+

@@ -1,0 +1,2 @@
+- [Diversity "about 1%" figure](diversity-check-one-percent-figure.md) — 0.004 vs 0.302 on cGAN checkpoint; re-check wording if cGAN retrained
+- [No training without permission](no-training-without-permission.md) — never train/retrain any model unless the user says so
