@@ -27,22 +27,6 @@ SEVERITIES = ["low", "medium", "high"]
 # Schemas — passed verbatim to the Anthropic Messages API as the `tools` arg.
 # ----------------------------------------------------------------------------
 
-# TODO: Populate TOOL_SCHEMAS with the first four tool schemas. Each schema
-# is a dict with "name", "description", and "input_schema". Tool descriptions are read by
-# the model on every turn — write them as if you were teaching the model what each tool is
-# for and *when* to call it. Categorical fields ("claim_type", "severity") must use
-# Anthropic's tool-use `enum` shape against CLAIM_TYPES and SEVERITIES.
-#
-#   - lookup_policy(policy_id: str)
-#     Returns the policy record. Used early in the conversation.
-#   - record_claim_fact(field: str, value: str)
-#     Records one normalized fact (incident_date, location, items_lost, ...).
-#   - classify_claim(claim_type: enum CLAIM_TYPES, confidence: number in [0,1], rationale: str)
-#     Commits the model to a claim type with a confidence score.
-#   - assess_severity(severity: enum SEVERITIES, rationale: str)
-#     Commits the model to a severity bucket.
-#
-# Later tools (request_clarification, route_to_adjuster, escalate_to_human) extend this list.
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "name": "lookup_policy",
@@ -234,9 +218,6 @@ def _t_classify_claim(session: ClaimSession, inp: dict[str, Any]) -> str:
 
 
 def _t_assess_severity(session: ClaimSession, inp: dict[str, Any]) -> str:
-    # Validate severity (in SEVERITIES) and rationale (string).
-    # Store session.severity = {severity, rationale} and return _ok with the recorded
-    # values plus {"recorded": True}.
     severity = inp.get("severity")
     rationale = inp.get("rationale")
     if severity not in SEVERITIES:
