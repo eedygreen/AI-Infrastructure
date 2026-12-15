@@ -147,7 +147,7 @@ def extract(
             )
         )
 
-    missing = [f for f in REQUIRED_FIELDS if f not in raw or raw[f] is None]
+    missing = [f for f in REQUIRED_FIELDS if f not in raw or raw[f] is None or raw[f] ==""]
     if missing:
         raise CaseFactExtractionError(missing=missing, raw=raw)
 
