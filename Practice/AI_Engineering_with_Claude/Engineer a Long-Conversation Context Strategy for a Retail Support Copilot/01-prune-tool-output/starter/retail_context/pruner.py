@@ -39,20 +39,7 @@ class PrunerMissingFieldError(KeyError):
 
 
 def prune_lookup_order(raw: dict) -> dict:
-    # TODO (Exercise 1): Implement deterministic field selection.
-    #
-    # 1. Check that every name in KEPT_FIELDS is present as a key in `raw`.
-    #    If any are missing, raise PrunerMissingFieldError with a message
-    #    that lists the missing field names — the agent needs to *notice*
-    #    the upstream tool returned an incomplete record, not silently
-    #    propagate it.
-    #
-    # 2. Return a new dict containing exactly the KEPT_FIELDS, in their
-    #    declaration order. (Preserving the order is part of the contract;
-    #    tests/test_pruner.py asserts on it.)
-    #
-    # Do NOT add an `anthropic` import here — the pruner is deterministic by
-    # design. The AST audit will flag any LLM-driven implementation.
+
     missing = [f for f in KEPT_FIELDS if f not in raw]
 
     if missing:
