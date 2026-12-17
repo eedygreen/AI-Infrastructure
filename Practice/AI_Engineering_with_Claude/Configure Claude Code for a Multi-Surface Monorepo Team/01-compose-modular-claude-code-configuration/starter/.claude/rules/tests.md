@@ -1,7 +1,7 @@
 ---
-description: COnventions for test fiels (co-located *.test.ts and *.test.tsx)
+description: Conventions for test files (co-located *.test.ts and *.test.tsx)
 paths:
-  - "**/*.test.tsx**"
+  - "**/*.test.tsx"
   - "**/*.test.ts"
 ---
 
