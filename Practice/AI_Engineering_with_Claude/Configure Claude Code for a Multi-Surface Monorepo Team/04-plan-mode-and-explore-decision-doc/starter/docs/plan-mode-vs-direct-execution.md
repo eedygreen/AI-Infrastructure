@@ -31,52 +31,30 @@ Plan mode lets us answer those questions before touching code. The agent reads a
 
 ## 3. Explore-subagent example
 
-<!--
-TODO: Write an Explore-subagent worked example. Requirements:
+**Task:** Finance asks where in the codebase we initiate a refund, ahead of a payment-provider migration. We need a complete inventory.
 
-  - A real discovery task in this codebase. A natural candidate: "find every
-    place we call `processRefund`" — the answer touches src/api/orders/refund.ts,
-    src/api/billing/issue.ts, and src/services/payment.ts. Confirm the files
-    and the call sites exist before referencing them.
+**Why the Explore subagent:** running `grep -R processRefund src/` in the main session works, but the *exploration around the answer* is verbose: every file we open to confirm the call site is real, the surrounding context to understand whether the call is conditional, the test files that exercise each path. That verbose discovery has no value once the inventory is in hand — but it sits in the main session's context window, crowding out the work we actually want to do next.
 
-  - State the reasoning that maps to Task 3.4: isolating verbose discovery output
-    and returning summaries to preserve main conversation context.
+Delegating to the `Explore` subagent isolates the verbose discovery output and returns a structured summary. Per the Architect's Playbook: *"Start broad, then pinpoint"* and *"Specify research goals and quality criteria rather than procedural steps."* In our codebase, the answer comes back as a short list — `src/api/orders/refund.ts` and `src/api/billing/issue.ts` both import `processRefund` from `src/services/payment.ts` — without the dozens of `git grep` hits or file-open events that produced it.
 
-  - REFERENCE THE SCRATCHPAD PATTERN (Architect's Playbook). The Explore sub-agent
-    should write its working notes to a scratchpad file (e.g. tmp/refund-callsites.md)
-    so the inventory survives the main session's context window. Name it
-    explicitly — "scratchpad pattern" should appear in your text.
--->
+**Scratchpad pattern:** the Explore subagent should write its working notes to a scratchpad file (per the Architect's Playbook *Scratchpad Pattern*) — for this task, something like tmp/refund-callsites.md listing every call site, its conditions, and the test files that cover it. The scratchpad survives the main session's context window, so when Finance asks a follow-up question two days later we can read the scratchpad instead of re-running the exploration.
+
 
 ---
 
 ## 4. Combined workflow — plan mode for investigation, then direct execution
 
-<!--
-TODO: Write a combined-workflow worked example. This is the most subtle of the
-      four — developers often see plan mode and direct execution as binary. The
-      combined workflow uses plan mode for the DISCOVERY part (where you don't
-      yet know the call-site list) and direct execution for the MECHANICAL part
-      (where the rename is keystrokes once the list is known).
+**Task:** rename `ordersRepo.findById` → `ordersRepo.getById` to align with the team's naming convention (`get*` for single-row reads, `find*` for multi-row queries). The function lives in `src/db/orders.ts`.
 
-      Requirements:
+**Why combined:** Task 3.4 explicitly lists *combining plan mode for investigation with direct execution for implementation* as a distinct skill. The investigation question is "where is `findById` called and are any of them dynamic (e.g. constructed string lookups that grep would miss)?" — that's a discovery task best handled in plan mode so we don't start editing files we haven't yet identified. Once the call-site inventory is in hand, the rename itself is mechanical and well-scoped: direct execution from there.
 
-      - A real change in this codebase where investigation should precede edits.
-        A natural anchor: renaming `ordersRepo.findById` → `ordersRepo.getById`
-        in src/db/orders.ts to align with a team naming convention
-        (get* for single-row reads, find* for multi-row). The investigation
-        question is "where is findById called, and are any of them dynamic
-        (constructed string lookups grep would miss)?" — plan mode handles that.
-        Once the call-site list is in hand, the rename itself is mechanical:
-        direct execution.
+**The flow:**
 
-      - State the reasoning that maps to Task 3.4: "Combining plan mode for
-        investigation with direct execution for implementation."
+1. **Plan mode:** Claude reads `src/db/orders.ts`, greps the repo for `findById`, follows the call chain, confirms there are no dynamic invocations, and proposes the rename plus the call-site updates. Verdict: 4 files touched, all static references, low risk.
+2. **Approve the plan.** No surprises surfaced.
+3. **Direct execution:** Claude applies the rename across the 4 files, runs the test suite, and reports green.
 
-      - Show the flow as a 3-step sequence: (1) plan mode investigates and
-        proposes; (2) you approve the plan; (3) direct execution applies the
-        rename and runs tests.
--->
+The savings: we did not direct-execute without knowing the call-site list (would have missed any dynamic refs and broken prod), and we did not stay in plan mode for the mechanical edit (would have added friction with no value).
 
 ---
 
