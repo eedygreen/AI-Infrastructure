@@ -92,22 +92,6 @@ def run_shift(
     since_ts: str,
     role: str = "quality engineer",
 ) -> ShiftResult:
-    # TODO: One shift = exactly one Claude call. Walk the pipeline end to end:
-    #
-    #   1. Read the prior HotState from hot_state_path.
-    #   2. Pull new defects via gather_new_defects (SQL side, no Python filter).
-    #   3. Build the rich prompt with build_rich_prompt(role, hot_state, new_defects).
-    #   4. Call client.complete([Message(role="user", content=prompt)]) exactly once.
-    #   5. Parse the response's JSON fence (use _parse_hot_state_update) for an
-    #      updated current_shift_summary, active_alerts, and threshold_statuses.
-    #      Fall back to the prior values when a field is missing.
-    #   6. Build the updated HotState (use _new_hashes for the hash list, then
-    #      _trim_to_budget to honor the 5_120-byte ceiling).
-    #   7. Write the updated HotState atomically to hot_state_path.
-    #   8. Append one ScratchpadEntry to scratchpad_path summarising this shift
-    #      (hypothesis_id=f"shift-{shift_id}", evidence + conclusion derived
-    #      from the response, ts=datetime.now(UTC)).
-    #   9. Return ShiftResult(shift_id, new_defect_count, summary).
     log.info("run_shift start: shift=%s since=%s", shift_id, since_ts)
     hot_state = HotState.from_path(hot_state_path)
     new_defects = gather_new_defects(warm, since_ts, limit=50)
