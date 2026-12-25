@@ -3,8 +3,6 @@
 **Name:** IDRIS ISAH
 **Date:** 21/12/2026
 
-Replace each `→` with your answer. **Every answer cites at least one artifact from your own runs** — a run ID, file path, token count, claim outcome, or test count. Uncited answers do not pass. 3–6 sentences each unless noted. Paste short artifact snippets where they help.
-
 **Environment**
 
 - Model(s):
@@ -119,13 +117,19 @@ allowed-tools:
 ### System 4 — Orchestration
 
 11. **Push work down.** Defects the SQL query returned vs warm-tier total. Name the indexed query. Why does the model never see the full history?
-    → 
+The indexed query is WarmStore.defects_since in warm.py: SELECT * FROM defects WHERE ts > ? ORDER BY ts DESC LIMIT ?. EXPLAIN QUERY PLAN shows SEARCH defects USING INDEX idx_defects_ts (ts>?), so SQLite jumps to the cutoff instead of scanning the table. The warm tier holds 40 defects in total. A normal shift's --since (default 8 hours ago) returns only the new rows, capped at LIMIT 50, and the model sees just those plus the small hot state. The database does the time filtering, so no Python-side filtering of the history is needed, and the full history stays in SQLite. Prompt size then follows the shift's new defects, not the lifetime total, and the history can grow without making each run more expensive.
+
 
 12. **Crash recovery.** The resume-vs-fresh decision and its staleness threshold (`recovery.py`). Why is a fresh start with an injected summary sometimes more reliable than resuming?
-    → 
+`recovery.decide()` returns:
+ - fresh if the manifest has no steps
+ - fresh if the run is already complete
+ - resume if the last manifest step is at most 30 minutes old (STALE_RESUME_THRESHOLD_MINUTES)
+ - fresh otherwise
+The 30 minutes is about 1/16 of an 8-hour shift, so a resume stays inside the same working set. A fresh start with an injected summary is sometimes more reliable because a stale partial run is built on outdated assumptions. New defects have arrived, thresholds may have changed, and any in-flight intermediate results may no longer be valid. A fresh run rebuilds from the current hot state plus the findings the manifest already captured, passed in as a short summary. That keeps the verified conclusions and drops the stale working context.
 
 13. **Small state.** Byte size of your `hot_state.json`. Why does the budget matter for a system run once per shift, indefinitely?
-    → 
+`data/hot_state.json` is 1,022 bytes, about 20% of the 5,120-byte budget (HOT_STATE_BYTE_BUDGET in `state.py`). The budget matters because the system runs once per shift and never stops. The hot state is read into every shift's prompt (build_rich_prompt), so any growth per run is paid on every later run. The budget is enforced when the state is saved, which rejects an oversized state. The pipeline also trims alerts before it saves (_trim_to_budget), and recent_defect_hashes is capped at 20 entries. The cost of every run therefore stays flat no matter how many shifts have passed
 
 ---
 
